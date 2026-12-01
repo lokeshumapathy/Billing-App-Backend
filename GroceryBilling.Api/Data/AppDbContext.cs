@@ -48,7 +48,7 @@ namespace GroceryBilling.Api.Data
             });
 
             // Default admin login: username "admin", password "admin123".
-            // Change this password from Settings > Users right after first login.
+            // Anyone who signs in with it is forced to choose a new password first (see PasswordPolicy).
             modelBuilder.Entity<User>().HasData(new User
             {
                 Id = 1,

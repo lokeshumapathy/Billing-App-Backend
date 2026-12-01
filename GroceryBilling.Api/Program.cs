@@ -5,9 +5,18 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var dbPath = Path.Combine(AppContext.BaseDirectory, "grocery.db");
+var dataFolder = AppContext.BaseDirectory;
+var dbPath = Path.Combine(dataFolder, "grocery.db");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite($"Data Source={dbPath}"));
+
+// Token signing key: from config / environment, or generated once per installation (never in source code)
+TokenService.Initialize(builder.Configuration, dataFolder);
+
+// Backups: safe copies, restore checks, and one automatic backup per day
+builder.Services.AddSingleton(sp => new BackupService(
+    sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<ILogger<BackupService>>(), dbPath));
+builder.Services.AddHostedService<AutoBackupService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -64,6 +73,23 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
+
+// A user still on the factory-default password may only change it (or log in again) until they do.
+app.Use(async (context, next) =>
+{
+    var mustChange = context.User.FindFirst(TokenService.MustChangePasswordClaim)?.Value == "true";
+    var path = context.Request.Path;
+    if (mustChange
+        && !path.StartsWithSegments("/api/auth/change-password", StringComparison.OrdinalIgnoreCase)
+        && !path.StartsWithSegments("/api/auth/login", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsync("PasswordChangeRequired");
+        return;
+    }
+    await next();
+});
+
 app.UseAuthorization();
 app.MapControllers();
 
