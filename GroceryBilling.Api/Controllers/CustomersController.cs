@@ -1,6 +1,7 @@
 using GroceryBilling.Api.Data;
 using GroceryBilling.Api.DTOs;
 using GroceryBilling.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -56,6 +57,7 @@ namespace GroceryBilling.Api.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")] // staff can add customers and take payments, but not edit or remove them
         public async Task<IActionResult> Update(int id, Customer updated)
         {
             var customer = await _db.Customers.FindAsync(id);
@@ -97,6 +99,7 @@ namespace GroceryBilling.Api.Controllers
 
         // Soft-remove a customer. Blocked while they still owe (or are owed) money so nothing gets lost.
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")] // staff can add customers and take payments, but not edit or remove them
         public async Task<IActionResult> Delete(int id)
         {
             if (id == 1) return BadRequest("Cannot remove the default Walk-in Customer.");

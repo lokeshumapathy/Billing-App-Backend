@@ -279,6 +279,45 @@ This is the core billing engine — creating a sale, viewing sale history, and d
 
 ---
 
+## 4. Logins, Permissions & Backups
+
+### Logging in
+- `POST /api/Auth/login` with `{ "username", "password" }` returns `{ token, id, username, fullName, role, mustChangePassword }`.
+  Send the token as `Authorization: Bearer <token>` on every other call.
+- The seeded account is `admin` / `admin123`. Signing in with that factory-default password returns
+  `mustChangePassword: true`, and **every other endpoint answers `403 PasswordChangeRequired`** until the
+  password is changed.
+- `POST /api/Auth/change-password` with `{ "currentPassword", "newPassword" }` changes your own password and
+  returns a fresh login response (same shape as login).
+- New passwords must be at least 6 characters and cannot be `admin123`.
+
+### Who can do what
+| Action | Admin | Staff |
+|---|---|---|
+| Bill, hold bills, view products and customers | ✅ | ✅ |
+| Add a customer, record a customer payment | ✅ | ✅ |
+| Add / edit / remove products (prices, stock) | ✅ | ❌ 403 |
+| Edit / remove customers | ✅ | ❌ 403 |
+| Void a sale | any sale | own sales, same day |
+| Sales history, dashboard, users, backups | ✅ | ❌ 403 |
+
+### Backups (Admin only) — `/api/Backup`
+- `GET /api/Backup/status` — backup folder, how many automatic backups exist, date of the latest one.
+- `GET /api/Backup/download` — a consistent copy of the live database (`.db` file).
+- `POST /api/Backup/restore` — multipart upload (`file`). The file is rejected unless it is an undamaged
+  database from this app with at least one active admin. Before restoring, the current data is saved as
+  `backups/pre-restore-<date-time>.db`. No restart is needed; users should sign in again.
+- An **automatic backup** is made once a day (`backups/auto-YYYY-MM-DD.db`); the newest 30 are kept.
+
+### Configuration (`appsettings.json` or environment variables)
+| Setting | Env variable | Default | Meaning |
+|---|---|---|---|
+| `Jwt:SigningKey` | `Jwt__SigningKey` | *(generated)* | Login-token signing secret, 32+ characters. If unset, a random key is generated on first run and stored in `jwt-signing.key` next to the database. Keep that file private. |
+| `Backup:Folder` | `Backup__Folder` | `backups` next to the database | Where automatic backups go — point it at a USB drive or a synced cloud folder. |
+| `Backup:KeepDays` | `Backup__KeepDays` | `30` | How many daily automatic backups to keep. |
+
+---
+
 ## Enum Reference
 
 **UnitType** (Product)

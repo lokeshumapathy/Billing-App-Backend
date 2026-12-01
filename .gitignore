@@ -1,0 +1,21 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+
+# Local data — never commit the shop's database, backups or signing key
+*.db
+*.db-shm
+*.db-wal
+backups/
+jwt-signing.key
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db

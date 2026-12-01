@@ -1,5 +1,6 @@
 using GroceryBilling.Api.Data;
 using GroceryBilling.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +34,7 @@ namespace GroceryBilling.Api.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")] // staff can view and sell products, but not change prices or stock
         public async Task<IActionResult> Create(Product product)
         {
             if (string.IsNullOrWhiteSpace(product.Name))
@@ -49,6 +51,7 @@ namespace GroceryBilling.Api.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")] // staff can view and sell products, but not change prices or stock
         public async Task<IActionResult> Update(int id, Product updated)
         {
             var product = await _db.Products.FindAsync(id);
@@ -71,6 +74,7 @@ namespace GroceryBilling.Api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")] // staff can view and sell products, but not change prices or stock
         public async Task<IActionResult> Delete(int id)
         {
             var product = await _db.Products.FindAsync(id);
